@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>eFootball_vpn — ساخت کانفیگ WireGuard</title>
+<style>
+  /* ============ CSS VARIABLES — Neon Miami / GTA6 ============ */
+  :root{
+    --bg:#08050f;
+    --surface:#120a1f;
+    --surface-2:#1a0f2c;
+    --border:rgba(255,45,149,.18);
+    --text:#f7f2ff;
+    --muted:#a99bc6;
+    --accent:#ff2d95;
+    --accent-ink:#0b0512;
+    --ok:#2ee6a8;
+    --warn:#ffb35c;
+    --danger:#ff5470;
+    --focus:#ff7ab8;
+    --radius:16px;
+    --radius-sm:10px;
+    --font:15px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:Tahoma, "Segoe UI", system-ui, -apple-system, sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    line-height:1.5;
+  }
+  body::before{
+    content:"";
+    position:fixed;inset:0;z-index:-1;
+    background:
+      radial-gradient(circle at 20% 30%, color-mix(in srgb, var(--accent) 25%, transparent) 0%, transparent 40%),
+      radial-gradient(circle at 80% 70%, color-mix(in srgb, #22d3ee 25%, transparent) 0%, transparent 40%),
+      radial-gradient(circle at 40% 80%, color-mix(in srgb, #ff8a3d 20%, transparent) 0%, transparent 35%),
+      radial-gradient(circle at 90% 20%, color-mix(in srgb, #8b5cf6 20%, transparent) 0%, transparent 35%);
+    background-size:200%200%;
+    animation:mesh 12s ease-in-out infinite alternate;
+    pointer-events:none;
+  }
+  @keyframes mesh{0%{background-position:0%0%}100%{background-position:100%100%}}
+  /* ============ Layout ============ */
+  .app{max-width:900px;margin:0 auto;padding:1.5rem 1rem}
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:1rem;padding:1rem 0;margin-bottom:1.5rem;
+    border-bottom:1px solid var(--border);
+  }
+  .brand{
+    display:flex;align-items:center;gap:.75rem;text-decoration:none;color:inherit;
+  }
+  .brand img{width:44px;height:44px;border-radius:10px;border:2px solid var(--accent);box-shadow:0 0 15px var(--accent)}
+  .brand h1{font-size:1.25rem;font-weight:800;letter-spacing:.5px}
+  .brand span{font-size:.8rem;color:var(--muted);font-weight:600}
+  .nav-row{
+    display:flex;gap:.5rem;flex-wrap:wrap;
+  }
+  .nav-btn{
+    padding:.55rem 1rem;border-radius:var(--radius-sm);border:1px solid var(--border);
+    background:var(--surface);color:var(--text);cursor:pointer;font-size:.9rem;
+    transition:all .25s ease;white-space:nowrap;
+  }
+  .nav-btn:hover{border-color:var(--accent);box-shadow:0 0 15px color-mix(in srgb, var(--accent) 30%, transparent);transform:translateY(-2px)}
+  .nav-btn.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  /* ============ Pages ============ */
+  .page{display:none;animation:fadeIn .4s ease}
+  .page.active{display:block}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+  .page-header{margin-bottom:1.25rem}
+  .page-header h2{font-size:1.5rem;display:flex;align-items:center;gap:.5rem}
+  .page-header p{color:var(--muted);margin-top:.35rem;font-size:.95rem}
+  /* ============ Cards ============ */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem}
+  .card{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    padding:1.25rem;backdrop-filter:blur(12px);transition:all .35s ease;
+  }
+  .card:hover{transform:translateY(-6px);border-color:color-mix(in srgb, var(--accent) 40%, transparent);box-shadow:0 16px 48px color-mix(in srgb, var(--accent) 25%, transparent)}
+  .card h3{font-size:1.1rem;margin-bottom:.75rem;display:flex;align-items:center;gap:.5rem}
+  .card p{color:var(--muted);font-size:.9rem;margin-bottom:1rem}
+  /* ============ Build Panel ============ */
+  .build-hero{
+    text-align:center;padding:2.5rem 1.5rem;border-radius:var(--radius);
+    background:linear-gradient(135deg, var(--surface), var(--surface-2));
+    border:1px solid var(--border);margin-bottom:1.5rem;
+    position:relative;overflow:hidden;
+  }
+  .build-hero::before{
+    content:"";position:absolute;inset:-10% -10% -10% -10%;
+    background:conic-gradient(from 0deg, transparent, color-mix(in srgb, var(--accent) 15%, transparent), transparent);
+    animation:spin 8s linear infinite;pointer-events:none;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .build-hero h2{font-size:1.75rem;margin-bottom:.5rem}
+  .build-hero p{color:var(--muted);margin-bottom:1.5rem}
+  .hero-btn{
+    background:linear-gradient(135deg, var(--accent), #22d3ee);
+    color:var(--accent-ink);border:none;padding:1rem 2rem;border-radius:var(--radius-sm);
+    font-size:1.1rem;font-weight:800;cursor:pointer;box-shadow:0 0 25px var(--accent);
+    transition:all .25s ease;
+  }
+  .hero-btn:hover{transform:scale(1.05);box-shadow:0 0 40px var(--accent)}
+  /* ============ Server List ============ */
+  .server-list{display:flex;flex-direction:column;gap:.5rem}
+  .server{
+    display:flex;align-items:center;justify-content:space-between;padding:.85rem 1rem;
+    border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2);
+    cursor:pointer;transition:all .2s ease;gap:.75rem;
+  }
+  .server:hover{border-color:var(--accent);background:color-mix(in srgb, var(--accent) 8%, var(--surface))}
+  .server.selected{border-color:var(--accent);background:color-mix(in srgb, var(--accent) 15%, var(--surface));box-shadow:0 0 20px color-mix(in srgb, var(--accent) 20%, transparent)}
+  .server .flag{font-size:1.5rem}
+  .server-info{flex:1}
+  .server-name{font-weight:700;display:flex;align-items:center;gap:.5rem}
+  .server-meta{font-size:.8rem;color:var(--muted);margin-top:.2rem}
+  .server-ping{font-weight:800;font-variant-numeric:tabular-nums}
+  .locked{opacity:.55;cursor:not-allowed}
+  .lock-badge{background:var(--danger);color:#fff;font-size:.7rem;padding:.15rem .5rem;border-radius:999px;font-weight:800}
+  /* ============ Form ============ */
+  .field{margin-bottom:1rem}
+  .field label{display:block;font-size:.88rem;color:var(--muted);margin-bottom:.4rem}
+  .input{
+    width:100%;padding:.7rem 1rem;border-radius:var(--radius-sm);border:1px solid var(--border);
+    background:var(--bg);color:var(--text);font-size:.95rem;transition:border .2s;
+  }
+  .input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent)}
+  select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a99bc6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 1rem center;background-size:1em;padding-right:2.5rem}
+  .checkbox{display:flex;align-items:center;gap:.5rem;margin-top:.5rem;font-size:.9rem;cursor:pointer}
+  .checkbox input{accent-color:var(--accent)}
+  .seg{display:flex;gap:.4rem}
+  .seg button{flex:1;padding:.6rem;border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:var(--radius-sm);cursor:pointer;transition:all .2s;font-size:.9rem}
+  .seg button.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .chip-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:.5rem;margin-top:.5rem}
+  .chip{
+    padding:.65rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2);
+    color:var(--text);font-size:.88rem;cursor:pointer;transition:all .2s;text-align:center
+  }
+  .chip:hover{border-color:var(--accent)}
+  .chip.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .chip b{color:var(--text)}
+  /* ============ Summary ============ */
+  .summary{
+    background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);
+    padding:1rem;display:flex;flex-wrap:wrap;gap:.5rem 1rem;font-size:.88rem;align-items:center;
+  }
+  .summary b{color:var(--text);font-size:1rem}
+  .summary span{color:var(--muted)}
+  /* ============ Buttons ============ */
+  .btn-row{display:flex;gap:.75rem;margin-top:1.5rem;flex-wrap:wrap}
+  .btn{
+    padding:.8rem 1.5rem;border-radius:var(--radius-sm);border:none;cursor:pointer;font-weight:700;
+    font-size:1rem;transition:all .25s ease;white-space:nowrap;
+  }
+  .btn.primary{background:linear-gradient(135deg, var(--accent), #22d3ee);color:var(--accent-ink);box-shadow:0 0 20px color-mix(in srgb, var(--accent) 40%, transparent)}
+  .btn.primary:hover{transform:scale(1.03);box-shadow:0 0 35px var(--accent)}
+  .btn.secondary{background:transparent;border:1px solid var(--border);color:var(--text)}
+  .btn.secondary:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.danger{background:var(--danger);color:#fff}
+  .btn.full{width:100%}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  /* ============ Output ============ */
+  .output-box{
+    background:#050505;border:1px solid var(--border);border-radius:var(--radius-sm);
+    padding:1rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85rem;
+    color:#d4d4d4;overflow:auto;max-height:320px;white-space:pre-wrap;word-break:break-all;
+  }
+  .check-list{list-style:none}
+  .check-list li{padding:.55rem 0;border-bottom:1px solid var(--border);font-size:.9rem;display:flex;align-items:center;gap:.6rem}
+  .check-list li:last-child{border-bottom:none}
+  .check-list .ok{color:var(--ok);font-weight:800}
+  .check-list .bad{color:var(--danger);font-weight:800}
+  .check-list .warn{color:var(--warn);font-weight:800}
+  /* ============ History ============ */
+  .hist-item{
+    display:flex;align-items:center;justify-content:space-between;padding:.85rem;border-bottom:1px solid var(--border);gap:.75rem
+  }
+  .hist-item:last-child{border-bottom:none}
+  .hist-info{flex:1}
+  .hist-name{font-weight:700}
+  .hist-meta{font-size:.8rem;color:var(--muted)}
+  .hist-actions{display:flex;gap:.4rem}
+  .hist-actions .btn{padding:.45rem .8rem;font-size:.85rem}
+  .empty{color:var(--muted);text-align:center;padding:2rem}
+  /* ============ Notes ============ */
+  textarea.input{min-height:140px;resize:vertical;font-family:inherit}
+  /* ============ Settings ============ */
+  .theme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:.6rem}
+  .theme-chip{
+    height:44px;border-radius:var(--radius-sm);border:2px solid var(--border);cursor:pointer;
+    transition:all .2s;position:relative;overflow:hidden
+  }
+  .theme-chip.selected{border-color:var(--accent);box-shadow:0 0 15px var(--accent)}
+  .theme-chip .dot{width:100%;height:100%;border-radius:inherit;position:relative}
+  /* ============ Misc ============ */
+  .toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--radius);padding:1rem 1.5rem;color:var(--text);
+  box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:100;opacity:0;transition:opacity .3s;pointer-events:none}
+  .toast.show{opacity:1}
+  .hidden{display:none!important}
+  .kpi{display:flex;flex-direction:column;gap:.2rem}
+  .kpi b{font-size:1.25rem;font-variant-numeric:tabular-nums}
+  .kpi span{font-size:.8rem;color:var(--muted)}
+  .verdict{margin-top:.7rem;padding:.6rem;border-radius:var(--radius-sm);font-size:.9rem;font-weight:700}
+  .verdict.ok{background:color-mix(in srgb, var(--ok) 12%, var(--surface));color:var(--ok);border:1px solid color-mix(in srgb, var(--ok) 30%, var(--border))}
+  .verdict.bad{background:color-mix(in srgb, var(--danger) 12%, var(--surface));color:var(--danger);border:1px solid color-mix(in srgb, var(--danger) 30%, var(--border))}
+  .verdict.warn{background:color-mix(in srgb, var(--warn) 12%, var(--surface));color:var(--warn);border:1px solid color-mix(in srgb, var(--warn) 30%, var(--border))}
+  .bars{display:flex;gap:4px;align-items:flex-end;height:100px}
+  .bars i{flex:1;background:linear-gradient(to top, var(--accent), #22d3ee);border-radius:4px 4px 0 0;transition:height .3s}
+  /* Footer */
+  footer{margin-top:2.5rem;padding:1.5rem 0;border-top:1px solid var(--border);color:var(--muted);font-size:.85rem;text-align:center}
+  @media(max-width:600px){.app{padding:1rem}.nav-row{justify-content:center}.btn-row{flex-direction:column}}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <a class="brand" href="#">
+      <img src="img/efootball-logo.jpg" alt="eFootball_vpn logo">
+      <div>
+        <h1>eFootball_vpn</h1>
+        <span>ساخت کانفیگ WireGuard برای بازی</span>
+      </div>
+    </a>
+    <div class="nav-row">
+      <button class="nav-btn active" data-page="build">ساخت کانفیگ</button>
+      <button class="nav-btn" data-page="tools">ابزارها</button>
+      <button class="nav-btn" data-page="history">تاریخچه</button>
+      <button class="nav-btn" data-page="settings">تنظیمات</button>
+    </div>
+  </header>
+
+  <!-- ============ BUILD PAGE ============ -->
+  <section class="page active" id="page-build" data-page="build">
+    <div class="page-header">
+      <h2>⚡ ساخت کانفیگ</h2>
+      <p>سرور را انتخاب کن، تنظیمات را تعیین کن و فایل <code>.conf</code> را دانلود کن.</p>
+    </div>
+
+    <div class="build-hero">
+      <h2>eFootball_vpn WireGuard</h2>
+      <p>کانفیگ شخصی برای ↓</p>
+      <button class="hero-btn" id="btnDownload" disabled>دانلود کانفیگ</button>
+    </div>
+
+    <div class="grid">
+      <!-- Server selection -->
+      <section class="card">
+        <h3>🌍 انتخاب سرور</h3>
+        <p>سروری با کمترین پینگ را انتخاب کن.</p>
+        <div class="field">
+          <input class="input" id="srvSearch" type="search" placeholder="جستجوی کشور…">
+        </div>
+        <div class="server-list" id="serverList"></div>
+      </section>
+
+      <!-- Settings -->
+      <section class="card">
+        <h3>⚙️ تنظیمات</h3>
+        <p>مقادیر کانفیگ WireGuard را تعیین کن.</p>
+        <div class="field">
+          <label>نام کانفیگ</label>
+          <input class="input" id="cfgName" placeholder="مثلاً کانفیگ setembro">
+        </div>
+        <div class="field">
+          <label>حالت بازی</label>
+          <div class="seg">
+            <button class="seg-btn active" data-mode="ranked">رنکد</button>
+            <button class="seg-btn" data-mode="br">بتل‌رویال</button>
+            <button class="seg-btn" data-mode="mp">مالتی‌پلیر</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>نقش</label>
+          <div class="chip-grid">
+            <button class="chip active" data-role="attacker"><b>Attacker</b> تهاجمی</button>
+            <button class="chip" data-role="defender"><b>Defender</b> دفاعی</button>
+            <button class="chip" data-role="support"><b>Support</b> پشتیبانی</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>MTU</label>
+          <div class="seg">
+            <button class="seg-btn" data-mtu="1280">۱۲۸۰</button>
+            <button class="seg-btn" data-mtu="1350">۱۳۵۰</button>
+            <button class="seg-btn active" data-mtu="1400">۱۴۰۰</button>
+            <button class="seg-btn" data-mtu="1420">۱۴۲۰</button>
+          </div>
+          <label class="checkbox" style="margin-top:.6rem"><input type="checkbox" id="useMtu" checked> MTU در فایل باشد</label>
+        </div>
+        <div class="field">
+          <label>DNS</label>
+          <label class="checkbox"><input type="checkbox" id="useDns" checked> DNS در فایل باشد</label>
+          <select class="input" id="dnsSel" style="margin-top:.5rem">
+            <option value="1.1.1.1, 1.0.0.1">Cloudflare (۱.۱.۱.۱)</option>
+            <option value="10.202.10.10, 78.157.42.101">الکترو</option>
+            <option value="8.8.8.8, 8.8.4.4">Google DNS</option>
+          </select>
+        </div>
+      </section>
+    </div>
+
+    <div class="summary">
+      <span>سرور:</span><b id="sumServer">—</b>
+      <span>حالت:</span><b id="sumMode">—</b>
+      <span>نقش:</span><b id="sumRole">—</b>
+      <span>MTU:</span><b id="sumMtu">—</b>
+      <span>DNS:</span><b id="sumDns">—</b>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn primary full" id="btnBuild">ساخت و دانلود کانفیگ</button>
+    </div>
+  </section>
+
+  <!-- ============ TOOLS PAGE ============ -->
+  <section class="page" id="page-tools" data-page="tools">
+    <div class="page-header">
+      <h2>🧰 ابزارها</h2>
+      <p>تست پینگ، بررسی کانفیگ، حساسیت، چک‌لیست و یادداشت.</p>
+    </div>
+    <div class="grid">
+      <section class="card">
+        <h3>📈 تست پینگ زنده</h3>
+        <p>۱۲ درخواست به سرویس‌های عمومی برای سنجش اتصال واقعی.</p>
+        <button class="btn primary" id="btnPing">شروع تست</button>
+        <div class="kpi" style="margin-top:.8rem"><span>میانگین</span><b id="pingAvg">–</b></div>
+        <div class="kpi"><span>جیتر</span><b id="pingJit">–</b></div>
+        <div class="kpi"><span>افت (%)</span><b id="pingLoss">–</b></div>
+        <div class="bars" id="pingBars"></div>
+        <div class="verdict" id="pingVerdict" style="margin-top:.8rem"></div>
+      </section>
+
+      <section class="card">
+        <h3>🔍 بررسی کانفیگ</h3>
+        <p>متن کانفیگ را بچسبان و ساختار را چک کن.</p>
+        <textarea class="input mono" id="cfgIn" rows="6" placeholder="[Interface]&#10;PrivateKey = ..."></textarea>
+        <div style="margin-top:.8rem"><button class="btn primary" id="btnCfgRun">بررسی کانفیگ</button></div>
+        <ul class="check-list" id="cfgOut"></ul>
+      </section>
+
+      <section class="card">
+        <h3>🎯 پیشنهاد حساسیت</h3>
+        <p>نقطه شروع بر اساس دستگاه و سبک بازی.</p>
+        <div class="grid" style="grid-template-columns:1fr 1fr">
+          <div class="field"><label>گوشی</label><select class="input" id="senDev"><option value="1">گوشی کوچک</option><option value="2" selected>گوشی بزرگ</option><option value="3">تبلت</option></select></div>
+          <div class="field"><label>سبک</label><select class="input" id="senStyle"><option value="a">تهاجمی</option><option value="b" selected>متعادل</option><option value="c">اسنایپر</option></select></div>
+        </div>
+        <button class="btn" id="btnSen" style="margin-top:.8rem">پیشنهاد بده</button>
+        <pre class="output-box" id="senOut" style="margin-top:.8rem"></pre>
+      </section>
+
+      <section class="card">
+        <h3>⚡ زمان واکنش</h3>
+        <p>وقتی جعبه سبز شد سریع بزن.</p>
+        <button class="btn block" id="reactBox" style="min-height:96px">برای شروع بزن</button>
+        <p class="hint" id="reactOut" style="margin-top:.8rem;color:var(--muted)"></p>
+      </section>
+
+      <section class="card">
+        <h3>✅ چک‌لیست قبل از مچ</h3>
+        <p>مواردی که قبل از شروع مچ باید بررسی شوند.</p>
+        <div class="list" id="checkList"></div>
+        <button class="btn danger" id="btnCheckReset" style="margin-top:.8rem">پاک کردن</button>
+      </section>
+
+      <section class="card">
+        <h3>📝 یادداشت مچ</h3>
+        <p>لودات، حساسیت‌ها و نکات مچ را بنویس؛ روی همین مرورگر ذخیره می‌شود.</p>
+        <textarea class="input" id="notesText" placeholder="نکات مچ…"></textarea>
+      </section>
+    </div>
+  </section>
+
+  <!-- ============ HISTORY PAGE ============ -->
+  <section class="page" id="page-history" data-page="history">
+    <div class="page-header">
+      <h2>📂 تاریخچه کانفیگ‌ها</h2>
+      <p>فایل‌های ساخته شده روی همین مرورگر نگه داشته می‌شوند.</p>
+    </div>
+    <div class="field" style="margin-bottom:1rem"><input class="input" id="histSearch" type="search" placeholder="جستجو در تاریخچه…"></div>
+    <div class="list" id="historyList"></div>
+  </section>
+
+  <!-- ============ SETTINGS PAGE ============ -->
+  <section class="page" id="page-settings" data-page="settings">
+    <div class="page-header">
+      <h2>⚙️ تنظیمات</h2>
+      <p>ظاهر، نمایش و داده‌های این مرورگر.</p>
+    </div>
+    <div class="grid">
+      <section class="card">
+        <h3>🎨 ظاهر</h3>
+        <div class="theme-grid" id="themeList"></div>
+        <div class="field" style="margin-top:1rem"><span>اندازه متن</span>
+          <div style="display:flex;align-items:center;gap:.5rem">
+            <button class="btn secondary sm" id="fontDec">A−</button>
+            <span id="fontLabel" style="font-variant-numeric:tabular-nums">۱۵px</span>
+            <button class="btn secondary sm" id="fontInc">A+</button>
+          </div>
+        </div>
+      </section>
+      <section class="card">
+        <h3>💾 داده‌ها</h3>
+        <p>بکاپ و بازگردانی تمام اطلاعات روی همین مرورگر.</p>
+        <div class="btn-row" style="margin-top:.8rem">
+          <button class="btn" id="btnBackup">خروجی Workspace</button>
+          <button class="btn" id="btnRestore">واردکردن Workspace</button>
+          <button class="btn danger" id="btnClear" style="margin-left:auto">پاک کردن همه</button>
+        </div>
+      </section>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ Helpers ============ */
+const $ = (id)=>document.getElementById(id);
+const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
+const FA="۰۱۲۳۴۵۶۷۸۹";
+const fa=(v)=>String(v).replace(/\d/g,(d)=>FA[+d]);
+const esc=(s)=>String(s==null?"":s).replace(/[&<>"']/g,(c)=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store={
+  get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+};
+const dateStr=(ts)=>{const t=typeof ts==="number"?ts:Date.parse(ts);if(!t||isNaN(t))return "—";try{return new Date(t).toLocaleString("fa-IR",{timeZone:"Asia/Tehran",dateStyle:"short",timeStyle:"short"})}catch(e){return new Date(t).toLocaleString()}};
+
+/* ============ Data ============ */
+const COUNTRIES=[
+  {code:"tr",name:"ترکیه",flag:"🇹🇷",ping:38,free:true},
+  {code:"de",name:"آلمان",flag:"🇩🇪",ping:52,free:true},
+  {code:"ae",name:"امارات",flag:"🇦🇪",ping:58,free:true},
+  {code:"fr",name:"فرانسه",flag:"🇫🇷",ping:64,free:false},
+  {code:"jp",name:"ژاپن",flag:"🇯🇵",ping:45,free:false},
+  {code:"sa",name:"عربستان",flag:"🇸🇦",ping:68,free:false},
+  {code:"gb",name:"انگلیس",flag:"🇬🇧",ping:61,free:false},
+  {code:"om",name:"عمان",flag:"🇴🇲",ping:55,free:true},
+  {code:"kr",name:"کره",flag:"🇰🇷",ping:48,free:false},
+  {code:"us",name:"آمریکا",flag:"🇺🇸",ping:130,free:false}
+];
+const MODE_FA={ranked:"رنکد",br:"بتل‌رویال",mp:"مالتی‌پلیر"};
+const ROLE_FA={attacker:"Attacker (تهاجمی)",defender:"Defender (دفاعی)",support:"Support (پشتیبانی)"};
+const ROLE_SHORT={attacker:"Attacker",defender:"Defender",support:"Support"};
+const DNS_NAMES={"1.1.1.1, 1.0.0.1":"Cloudflare","10.202.10.10, 78.157.42.101":"الکترو","8.8.8.8, 8.8.4.4":"Google"};
+
+let S={
+  code:null,mode:"ranked",role:"attacker",mtu:"1400",dns:"1.1.1.1, 1.0.0.0",
+  useMtu:true,useDns:true,name:"",last:null,font:15
+};
+
+/* ============ Navigation ============ */
+function go(page){
+  $$(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));
+  $$(".nav-btn").forEach(b=>{b.classList.toggle("active",b.dataset.page===page)});
+  if(page==="build"){renderServers();updateSummary();}
+  if(page==="tools"){}
+  if(page==="history"){renderHistory();}
+  if(page==="settings"){renderThemes();$("#fontLabel").textContent=S.font+"px";document.documentElement.style.setProperty("--font",S.font+"px")}
+}
+$$("[data-page]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
+
+/* ============ Build ============ */
+function byCode(c){return COUNTRIES.find(x=>x.code===c)}
+function isLocked(c){return !c.free}
+function selectServer(code){
+  S.code=code;renderServers();updateSummary();
+  const c=byCode(code);if(c){$("#sumServer").textContent=(c.flag?" "+c.flag:"")+c.name}
+}
+function renderServers(){
+  const q=($("#srvSearch").value||"").trim().toLowerCase();
+  const list=COUNTRIES.filter(c=>!q||c.name.includes(q)||c.code.includes(q));
+  $("#serverList").innerHTML=list.map(c=>{
+    const locked=isLocked(c),sel=S.code===c.code;
+    return `<div class="server${sel?' selected':''}${locked?' locked':''}" onclick="selectServer('${c.code}')">
+      <span class="flag">${c.flag}</span>
+      <div class="server-info">
+        <div class="server-name">${esc(c.name)} ${locked?'<span class="lock-badge">اشتراک</span>':''}</div>
+        <div class="server-meta">${c.ping} ms • ${locked?'سرور قفل است—برای باز شدن اشتراک تهیه کنید':'رایگان'}</div>
+      </div>
+      <span class="server-ping">${fa(c.ping)}ms</span>
+    </div>`;
+  }).join("");
+}
+function setMode(m){S.mode=m;$$(".seg-btn[data-mode]").forEach(b=>b.classList.toggle("active",b.dataset.mode===m));updateSummary()}
+function setRole(r){S.role=r;$$(".chip[data-role]").forEach(b=>b.classList.toggle("active",b.dataset.role===r));updateSummary()}
+function setMtu(m){S.mtu=m;$$(".seg-btn[data-mtu]").forEach(b=>b.classList.toggle("active",b.dataset.mtu===m));updateSummary()}
+function toggleMtu(){S.useMtu=$("#useMtu").checked;updateSummary()}
+function toggleDns(){S.useDns=$("#useDns").checked;updateSummary()}
+function setDns(v){S.dns=v;updateSummary()}
+function setName(v){S.name=v.trim();updateSummary()}
+function updateSummary(){
+  const c=byCode(S.code);
+  $("#sumServer").textContent=c?(c.flag?" "+c.flag:"")+esc(c.name):"—";
+  $("#sumMode").textContent=MODE_FA[S.mode]||"—";
+  $("#sumRole").textContent=ROLE_SHORT[S.role]||"—";
+  $("#sumMtu").textContent=S.useMtu?S.mtu:"پیش‌فرض";
+  $("#sumDns").textContent=S.useDns?DNS_NAMES[S.dns]||S.dns:"پیش‌فرض";
+  $("#btnDownload").disabled=!S.code;
+  $("#btnBuild").disabled=!S.code;
+}
+function genConfig(){
+  const c=byCode(S.code);
+  const dnsLine=S.useDns?`DNS = ${S.dns}`:"";
+  const mtuLine=S.useMtu?`MTU = ${S.mtu}`:"";
+  const nameLine=`# Name: ${S.name||"eFootball_vpn"}`;
+  return `[Interface]\nPrivateKey = PLACEHOLDER_PRIVATE_KEY\nAddress = 10.${Math.floor(Math.random()*254)+2}.${Math.floor(Math.random()*254)+2}/24\n${dnsLine}\n${mtuLine}\n\n[Peer]\nPublicKey = PLACEHOLDER_PUBLIC_KEY\nEndpoint = ${c?c.code+".vpn.imrc.example": "example"}.com:51820\nAllowedIPs = 0.0.0.0/0\nPersistentKeepalive = 25`;
+}
+function forceDownload(text,filename){
+  const blob=new Blob([text],{type:"text/plain"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download=filename;a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function build(){
+  if(!S.code){toast("اول یک سرور انتخاب کن");return;}
+  const conf=genConfig();
+  const fileName=(S.name||"eFootball_vpn")+"_"+S.code+".conf";
+  forceDownload(conf,fileName);
+  const rec={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:S.name||"کانفیگ "+fa(COUNTRIES.length),code:S.code,date:Date.now(),mode:S.mode,role:S.role,mtu:S.mtu,dns:S.dns,config:conf,note:"",tags:""};
+  const hist=store.get("IMRC_hist",[]);hist.unshift(rec);hist.splice(20);store.set("IMRC_hist",hist);S.last=rec;
+  toast("✅ کانفیگ دانلود شد و در تاریخچه ذخیره شد");
+  setTimeout(()=>go("history"),400);
+}
+$("#srvSearch").addEventListener("input",renderServers);
+$$(".seg-btn[data-mode]").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.mode)));
+$$(".chip[data-role]").forEach(b=>b.addEventListener("click",()=>setRole(b.dataset.role)));
+$$(".seg-btn[data-mtu]").forEach(b=>b.addEventListener("click",()=>setMtu(b.dataset.mtu)));
+$("#useMtu").addEventListener("change",toggleMtu);
+$("#useDns").addEventListener("change",toggleDns);
+$("#dnsSel").addEventListener("change",e=>setDns(e.target.value));
+$("#cfgName").addEventListener("input",e=>setName(e.target.value));
+$("#btnBuild").addEventListener("click",build);
+$("#btnDownload").addEventListener("click",build);
+
+/* ============ Tools ============ */
+async function pingRun(){
+  if($("#btnPing").disabled)return;
+  $("#btnPing").disabled=true;$("#pingBars").innerHTML="";$("#pingVerdict").hidden=true;
+  const urls=["https://www.cloudflare.com/cdn-cgi/trace","https://www.google.com/generate_204","https://one.one.one.one/cdn-cgi/trace"];
+  const N=12,vals=[],lost=[];let done=0;
+  for(let i=0;i<N;i++){
+    const t=performance.now();try{await fetch(urls[i%urls.length]+"?n="+Math.random(),{mode:"no-cors",cache:"no-store",signal:AbortSignal.timeout(2500)});vals.push(Math.round(performance.now()-t))}catch(e){lost.push(i)}
+    done++;$("#pingAvg").textContent=fa(Math.round(vals.reduce((a,b)=>a+b,0)/vals.length)||0);$("#pingJit").textContent="–";$("#pingLoss").textContent=fa(Math.round((lost.length/N)*100));
+    $("#pingBars").innerHTML=vals.map(v=>`<i style="height:${Math.max(4,Math.round((v/120)*100))}%" title="${v}ms"></i>`).join("");
+  }
+  const avg=vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length):null;
+  const v=$("#pingVerdict");v.hidden=false;
+  if(avg==null){v.className="verdict bad";v.textContent="اتصال برقرار نشد";}
+  else if(avg<60&&lost.length<2){v.className="verdict ok";v.textContent="اتصال عالی است";}
+  else if(avg<100&&lost.length<5){v.className="verdict warn";v.textContent="اتصال قابل قبول است";}
+  else{v.className="verdict bad";v.textContent="پینگ یا افت بالاست";}
+  $("#btnPing").disabled=false;
+}
+$("#btnPing").addEventListener("click",pingRun);
+
+function cfgRun(){
+  const text=$("#cfgIn").value;const sec={};let cur="";
+  String(text||"").split(/\r?\n/).forEach(line=>{const t=line.trim();if(!t||t.startsWith("#"))return;const h=t.match(/^\[(\w+)\]$/);if(h){cur=h[1].toLowerCase();sec[cur]=sec[cur]||{};return}const kv=t.match(/^([A-Za-z]+)\s*=\s*(.+)$/);if(kv&&cur)sec[cur][kv[1].toLowerCase()]=kv[2].trim()});
+  const I=sec.interface||{},P=sec.peer||{};const keyOk=v=>/^[A-Za-z0-9+\/]{43}=$/.test(v||"");const epOk=v=>{const m=(v||"").match(/^(\[[^\]]+\]|[^\s:]+):(\d{1,5})$/);return!!m&&+m[2]>=1&&+m[2]<=65535};
+  const out=[{ok:!!sec.interface,t:"بخش [Interface] وجود دارد"},{ok:!!sec.peer,t:"بخش [Peer] وجود دارد"},{ok:keyOk(I.privatekey),t:"PrivateKey معتبر"},{ok:!!I.address,t:"Address تعریف شده"},{ok:keyOk(P.publickey),t:"PublicKey سرور معتبر"},{ok:epOk(P.endpoint),t:"Endpoint معتبر"}];
+  const bad=out.filter(r=>!r.ok).length;
+  $("#cfgOut").innerHTML='<li class="'+(bad?'bad':'ok')+'"><b>'+(bad?'❌ ناقص است: '+fa(bad)+' مورد':'✅ کانفیگ معتبر است')+'</b></li>'+out.map(r=>'<li class="'+(r.ok?'ok':'bad')+'">'+(r.ok?'✅':'❌')+" "+esc(r.t)+'</li>').join("");
+}
+$("#btnCfgRun").addEventListener("click",cfgRun);
+
+function senRun(){
+  const d=+$("#senDev").value,s=$("#senStyle").value;const base={a:[120,95,80],b:[100,80,65],c:[75,60,48]}[s];const f=[1.15,1,.85][d-1];const r=n=>Math.round(Math.min(200,n*f));
+  $("#senOut").textContent=["دوربین (عادی): "+r(base[0])+"%","دوربین (ردداد): "+r(base[1])+"%","دوربین (اسکوپ): "+r(base[2])+"%","ژیروسکوپ: "+(s==="c"?"روشن ۷۰٪":"فقط اسکوپ ۱۰۰٪"),"اندازه دکمه شلیک: "+(d===1?"بزرگ":"متوسط"),"(نقطه شروع است؛ ۵٪ ۵٪ تنظیم کنید)"].join("\n");
+}
+$("#btnSen").addEventListener("click",senRun);
+
+let reactState=0,reactTo,reactT;
+function reactClick(){
+  const b=$("#reactBox");
+  if(reactState===0){reactState=1;b.textContent="صبر کن…";b.style.background="";reactTo=setTimeout(()=>{reactState=2;reactT=performance.now();b.textContent="الان بزن!";b.style.background="var(--ok)"},1000+Math.random()*3000)}
+  else if(reactState===1){clearTimeout(reactTo);reactState=0;b.textContent="زود زدی! دوباره بزن";b.style.background=""}
+  else{const ms=Math.round(performance.now()-reactT);reactState=0;const best=Math.min(ms,store.get("IMRC_react",9999));store.set("IMRC_react",best);b.textContent="دوباره بزن";b.style.background="";$("#reactOut").textContent=fa(ms)+" ms • بهترین: "+fa(best)+" ms";}
+}
+$("#reactBox").addEventListener("click",reactClick);
+
+const CHECKS=["شارژ بالای ۵۰٪","اپ‌های پس‌زمینه بسته","وای‌فای/دیتا پایدار","پینگ تست شد","حساسیت و گرافیک چک شد","آب و استراحت آماده"];
+function renderChecklist(){
+  const st=store.get("IMRC_chk",{});$("#checkList").innerHTML=CHECKS.map((t,i)=>`<label style="display:flex;align-items:center;gap:.5rem;padding:.5rem 0"><input type="checkbox" data-check="${i}" ${st[i]?"checked":""}> ${esc(t)}</label>`).join("");
+}
+$("#checkList").addEventListener("change",e=>{if(e.target.dataset.check!==undefined){const st=store.get("IMRC_chk",{});st[e.target.dataset.check]=e.target.checked;store.set("IMRC_chk",st);if(CHECKS.every((_,i)=>st[i]))toast("🔥 آماده‌ی مچ!");}});
+renderChecklist();
+
+$("#notesText").addEventListener("input",e=>store.set("IMRC_notes",e.target.value.slice(0,5000)));
+$("#notesText").value=store.get("IMRC_notes","");
+
+/* ============ History ============ */
+function renderHistory(){
+  const q=($("#histSearch").value||"").toLowerCase();const list=store.get("IMRC_hist",[]).filter(h=>!q||h.name.toLowerCase().includes(q)||h.code.includes(q));
+  $("#historyList").innerHTML=list.map((h,i)=>`<div class="hist-item">
+    <div class="hist-info"><div class="hist-name">${esc(h.name)}</div><div class="hist-meta">${byCode(h.code)?byCode(h.code).flag+" "+byCode(h.code).name:"—"} • ${MODE_FA[h.mode]} • ${dateStr(h.date)}</div></div>
+    <div class="hist-actions"><button class="btn" onclick="dlHist('${h.id}')">دانلود</button><button class="btn secondary" onclick="delHist('${h.id}')">حذف</button></div>
+  </div>`).join("")||'<div class="empty">تاریخچه‌ای نیست</div>';
+}
+function dlHist(id){const h=store.get("IMRC_hist",[]).find(x=>x.id===id);if(h)forceDownload(h.config,h.name+"_"+h.code+".conf");}
+function delHist(id){if(!confirm("حذف شود؟"))return;const h=store.get("IMRC_hist",[]).filter(x=>x.id!==id);store.set("IMRC_hist",h);renderHistory();}
+$("#histSearch").addEventListener("input",renderHistory);
+
+/* ============ Backup / Restore ============ */
+function backup(){
+  const d={v:1,hist:store.get("IMRC_hist",[]),theme:store.get("IMRC_theme","vice"),font:S.font,notes:store.get("IMRC_notes",""),checks:store.get("IMRC_chk",{})};
+  forceDownload(JSON.stringify(d,null,2),"eFootball_vpn_Backup.json");toast("بکاپ دانلود شد");
+}
+function restoreFromPicker(){
+  const input=document.createElement("input");input.type="file";input.accept=".json";
+  input.onchange=()=>{if(input.files&&input.files[0]){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(Array.isArray(d.hist))store.set("IMRC_hist",d.hist);if(typeof d.notes==="string")store.set("IMRC_notes",d.notes);if(d.checks)store.set("IMRC_chk",d.checks);if(typeof d.font==="number"){S.font=d.font;$("#fontLabel").textContent=d.font+"px";document.documentElement.style.setProperty("--font",d.font+"px")}toast("✅ بازگردانی انجام شد");location.reload()}catch(e){toast("❌ فایل معتبر نیست")}}};r.readAsText(input.files[0])};input.click();
+}
+function clearAll(){if(!confirm("همه داده‌ها پاک شود؟"))return;Object.keys(localStorage).filter(k=>k.startsWith("IMRC_")).forEach(k=>localStorage.removeItem(k));toast("پاک شد");location.reload();}
+$("#btnBackup").addEventListener("click",backup);
+$("#btnRestore").addEventListener("click",restoreFromPicker);
+$("#btnClear").addEventListener("click",clearAll);
+
+/* ============ Themes ============ */
+const THEMES=[["vice","نئون میامی","#ff2d95","#22d3ee"],["crimson","قرمز نئون","#ff2b45","#ff9aa8"],["light","روشن","#ffffff","#2347f0"],["dark","تیره","#111827","#6d8cff"],["gold","طلایی","#16120a","#ffc53d"],["green","سبز","#0d1a10","#6bff3d"]];
+function renderThemes(){
+  $("#themeList").innerHTML=THEMES.map(([id,name,c1,c2])=>`<div class="theme-chip" onclick="setTheme('${id}','${c1}','${c2}')" title="${name}">
+    <div class="dot" style="background:linear-gradient(135deg,${c1},${c2})"></div>
+  </div>`).join("");
+}
+function setTheme(id,c1,c2){
+  document.documentElement.style.setProperty("--accent",c1);
+  store.set("IMRC_theme",id);renderThemes();
+}
+renderThemes();
+document.documentElement.style.setProperty("--font",S.font+"px");
+$("#fontDec").addEventListener("click",()=>{S.font=Math.max(13,S.font-1);$("#fontLabel").textContent=S.font+"px";document.documentElement.style.setProperty("--font",S.font+"px")});
+$("#fontInc").addEventListener("click",()=>{S.font=Math.min(18,S.font+1);$("#fontLabel").textContent=S.font+"px";document.documentElement.style.setProperty("--font",S.font+"px")});
+
+/* ============ Toast ============ */
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2500)}
+
+/* ============ Init ============ */
+go("build");
+</script>
+
+</body>
+</html>
