@@ -24,21 +24,6 @@
 <div id="app"><div class="ld">در حال بارگذاری پنل مدیریت…</div></div>
 
 <script>
-(function(){
-  const required=['CONFIG','Auth','Store','UI','API'];
-  const missing=required.filter(k=>typeof window[k]==='undefined');
-  if(missing.length){
-    document.getElementById('app').innerHTML=`
-      <div class="err">
-        <div>⚠️</div>
-        <h2>خطا در بارگذاری اسکریپت‌ها</h2>
-        <p>فقدان: ${missing.join(', ')}</p>
-        <button onclick="location.reload()">رفRESH</button>
-      </div>`;
-    return;
-  }
-})();
-
 // Catch any uncaught runtime errors and show them instead of black screen
 window.addEventListener('error', (e) => {
   const app = document.getElementById('app');
@@ -49,7 +34,7 @@ window.addEventListener('error', (e) => {
         <h2>خطای رن‌تایم</h2>
         <p>${String(e.message||e).slice(0,200)}</p>
         <p style="font-size:.75rem;color:#a99bc6;margin-top:.5rem">${e.filename||''}:${e.lineno||''}</p>
-        <button onclick="location.reload()">رفRESH</button>
+        <button onclick="location.reload()">تلاش مجدد</button>
       </div>`;
   }
 });
@@ -61,16 +46,28 @@ window.addEventListener('error', (e) => {
 <script src="/js/components.js"></script>
 <script src="/js/app.js" type="module"></script>
 <script type="module">
-  try {
-    App.init();
-  } catch (e) {
-    document.getElementById('app').innerHTML=`
+  const required = ['CONFIG', 'Auth', 'Store', 'UI', 'API', 'App'];
+  const missing = required.filter(k => typeof window[k] === 'undefined');
+  if (missing.length) {
+    document.getElementById('app').innerHTML = `
       <div class="err">
-        <div>❌</div>
-        <h2>خطا در اجرای پنل</h2>
-        <p>${String(e.message||e).slice(0,200)}</p>
-        <button onclick="location.reload()">رفRESH</button>
+        <div>⚠️</div>
+        <h2>خطا در بارگذاری اسکریپت‌ها</h2>
+        <p>فقدان: ${missing.join(', ')}</p>
+        <button onclick="location.reload()">تلاش مجدد</button>
       </div>`;
+  } else {
+    try {
+      window.App.init();
+    } catch (e) {
+      document.getElementById('app').innerHTML = `
+        <div class="err">
+          <div>❌</div>
+          <h2>خطا در اجرای پنل</h2>
+          <p>${String(e.message || e).slice(0, 200)}</p>
+          <button onclick="location.reload()">تلاش مجدد</button>
+        </div>`;
+    }
   }
 </script>
 </body>
