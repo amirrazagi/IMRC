@@ -38,6 +38,21 @@
     return;
   }
 })();
+
+// Catch any uncaught runtime errors and show them instead of black screen
+window.addEventListener('error', (e) => {
+  const app = document.getElementById('app');
+  if (app && (!app.innerHTML || app.querySelector('.ld'))) {
+    app.innerHTML=`
+      <div class="err">
+        <div>❌</div>
+        <h2>خطای رن‌تایم</h2>
+        <p>${String(e.message||e).slice(0,200)}</p>
+        <p style="font-size:.75rem;color:#a99bc6;margin-top:.5rem">${e.filename||''}:${e.lineno||''}</p>
+        <button onclick="location.reload()">رفRESH</button>
+      </div>`;
+  }
+});
 </script>
 
 <script src="/js/config.js"></script>
