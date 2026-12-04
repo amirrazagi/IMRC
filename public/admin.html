@@ -193,11 +193,46 @@
         <h2>ورود به پنل مدیریت IMRC</h2>
         <p>برای دسترسی به پنل مدیریت، ابتدا وارد حساب ادمین شوید.</p>
         <div style="display:flex;flex-direction:column;gap:10px;">
-          <button class="btn btn-primary" onclick="location.href='/login.html'">ورود به پنل</button>
-          <button class="btn" onclick="location.href='/login.html?tg=1'">✈️ ورود از طریق تلگرام</button>
+          <button class="btn btn-primary" id="btn-tg-login">✈️ ورود از طریق تلگرام</button>
+          <button class="btn" onclick="location.href='/login.html'">ورود با رمز</button>
         </div>
+        <div id="tg-status" style="margin-top:14px;font-size:0.85rem;color:var(--muted);"></div>
       </div>
     `;
+    const tgBtn = document.getElementById('btn-tg-login');
+    const tgStatus = document.getElementById('tg-status');
+    if (tgBtn) {
+      tgBtn.addEventListener('click', async () => {
+        tgBtn.disabled = true;
+        tgStatus.textContent = 'در حال ایجاد لینک ورود تلگرام…';
+        try {
+          const res = await fetch('/api/admin/tg/start', { method: 'POST', credentials: 'include' });
+          const data = await res.json();
+          if (!res.ok || !data.token || !data.url) {
+            throw new Error(data.error || 'خطا در شروع ورود تلگرام');
+          }
+          window.open(data.url, '_blank', 'noopener');
+          tgStatus.innerHTML = `ربات تلگرام را باز کرده و <b>Start</b> را بزنید.<br><a href="${data.url}" target="_blank" rel="noopener" style="color:#ff6b6b;display:inline-block;margin-top:6px;">باز کردن ربات تلگرام</a>`;
+          const timer = setInterval(async () => {
+            try {
+              const chk = await fetch('/api/admin/tg/check?token=' + encodeURIComponent(data.token), { credentials: 'include' });
+              const cdata = await chk.json();
+              if (cdata.status === 'ok') {
+                clearInterval(timer);
+                loadPage();
+              } else if (cdata.status === 'expired') {
+                clearInterval(timer);
+                tgStatus.textContent = 'لینک منقضی شد. دوباره تلاش کنید.';
+                tgBtn.disabled = false;
+              }
+            } catch (_) {}
+          }, 2000);
+        } catch (err) {
+          tgStatus.textContent = String(err.message || err);
+          tgBtn.disabled = false;
+        }
+      });
+    }
   }
 
   function renderLayout(contentHtml) {
