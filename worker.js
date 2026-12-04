@@ -3767,6 +3767,10 @@ export default {
         h.set("Cache-Control", "no-store");
         return new Response(res.body, { status: res.status, headers: h });
       }
+      // پنل مدیریت ادمین
+      if (p === "/admin" || p === "/admin/") {
+        return env.ASSETS.fetch(new Request(url.origin + "/admin.html", { headers: request.headers }));
+      }
       return env.ASSETS.fetch(request);
     } catch (e) {
       return json({ error: String((e && e.message) || e) }, 500);
