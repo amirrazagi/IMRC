@@ -151,3 +151,4 @@ function seedData() {
 seedData();
 
 window.CONFIG = CONFIG;
+window.Store = Store;
