@@ -3,22 +3,60 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>داشبورد مدیریت IMRC</title>
+<title>پنل مدیریت IMRC</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<link rel="stylesheet" href="/css/admin-dashboard.css">
+<link rel="stylesheet" href="/css/admin-dashboard.css" onerror="this.parentNode.removeChild(this)">
+<style>
+  /* Critical inline fallback — shows SOMETHING even if CSS fails */
+  body{margin:0;font-family:'Vazirmatn',Tahoma,sans-serif;direction:rtl;background:#0a0a0f;color:#f3f4f6;min-height:100vh}
+  #app{min-height:100vh;display:flex;flex-direction:column}
+  .ld{text-align:center;padding:3rem;color:#a99bc6;font-size:1.1rem}
+  .err{text-align:center;padding:3rem;color:#ef4444;font-family:'Vazirmatn',Tahoma,sans-serif}
+  .err div:first-child{font-size:2rem;margin-bottom:1rem}
+  .err h2{font-size:1.2rem;font-weight:700;margin-bottom:.5rem}
+  .err p{font-size:.9rem;color:#a99bc6;max-width:400px;margin:0 auto .8rem}
+  .err button{margin-top:1rem;padding:.6rem 1.2rem;background:#e53935;color:#fff;border:none;border-radius:8px;font-family:'Vazirmatn',Tahoma,sans-serif;font-weight:700;cursor:pointer}
+</style>
 </head>
 <body>
-<div id="app"></div>
-<script src="js/config.js"></script>
-<script src="js/auth.js"></script>
-<script src="js/api.js"></script>
-<script src="js/components.js"></script>
-<script src="js/app.js" type="module"></script>
+<div id="app"><div class="ld">در حال بارگذاری پنل مدیریت…</div></div>
+
+<script>
+(function(){
+  const required=['CONFIG','Auth','Store','UI','API'];
+  const missing=required.filter(k=>typeof window[k]==='undefined');
+  if(missing.length){
+    document.getElementById('app').innerHTML=`
+      <div class="err">
+        <div>⚠️</div>
+        <h2>خطا در بارگذاری اسکریپت‌ها</h2>
+        <p>فقدان: ${missing.join(', ')}</p>
+        <button onclick="location.reload()">رفRESH</button>
+      </div>`;
+    return;
+  }
+})();
+</script>
+
+<script src="/js/config.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/components.js"></script>
+<script src="/js/app.js" type="module"></script>
 <script type="module">
-  App.init();
+  try {
+    App.init();
+  } catch (e) {
+    document.getElementById('app').innerHTML=`
+      <div class="err">
+        <div>❌</div>
+        <h2>خطا در اجرای پنل</h2>
+        <p>${String(e.message||e).slice(0,200)}</p>
+        <button onclick="location.reload()">رفRESH</button>
+      </div>`;
+  }
 </script>
 </body>
 </html>
