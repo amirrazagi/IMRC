@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ورود به پنل مدیریت IMRC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0a0f;
+    --surface:#16161e;
+    --border:#2a2a35;
+    --text:#f3f4f6;
+    --muted:#9ca3af;
+    --accent:#e53935;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Vazirmatn',system-ui,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    direction:rtl;
+  }
+  body::before{
+    content:"";
+    position:fixed;inset:0;z-index:-1;
+    background:radial-gradient(circle at 20% 30%, rgba(229,57,53,0.15), transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(59,130,246,0.1), transparent 40%);
+    pointer-events:none;
+  }
+  .login-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:2.5rem 2rem;
+    width:100%;
+    max-width:420px;
+    box-shadow:0 20px 40px -10px rgba(0,0,0,0.6);
+  }
+  .login-header{
+    text-align:center;
+    margin-bottom:2rem;
+  }
+  .login-header .logo{
+    width:44px;height:44px;border-radius:10px;background:var(--accent);
+    display:inline-flex;align-items:center;justify-content:center;font-weight:900;color:#fff;margin-bottom:1rem;
+  }
+  .login-header h1{font-size:1.5rem;font-weight:800;letter-spacing:0.5px}
+  .login-header p{color:var(--muted);font-size:0.9rem;margin-top:0.5rem}
+  .form-field{display:flex;flex-direction:column;gap:0.5rem;margin-bottom:1.2rem}
+  .form-field label{font-size:0.85rem;font-weight:600;color:var(--muted)}
+  .form-field input{
+    width:100%;padding:0.8rem 1rem;border-radius:10px;border:1px solid var(--border);
+    background:#0a0a0f;color:var(--text);font-size:0.95rem;transition:all .2s
+  }
+  .form-field input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(229,57,53,0.15)}
+  .btn-login{
+    width:100%;padding:0.9rem;border-radius:10px;background:linear-gradient(135deg,var(--accent),#c62828);
+    color:#fff;font-weight:800;font-size:1rem;box-shadow:0 0 20px rgba(229,57,53,0.35);transition:all .2s
+  }
+  .btn-login:hover{transform:translateY(-2px);box-shadow:0 0 30px rgba(229,57,53,0.5)}
+  .btn-login:active{transform:translateY(0)}
+  .demo-info{
+    margin-top:1.5rem;padding:1rem;border-radius:10px;background:rgba(229,57,53,0.08);border:1px dashed rgba(229,57,53,0.3);
+    font-size:0.8rem;color:#fca5a5;line-height:1.6
+  }
+  .demo-info b{color:var(--accent)}
+  .footer-note{
+    margin-top:1.5rem;text-align:center;font-size:0.75rem;color:var(--muted)
+  }
+</style>
+</head>
+<body>
+
+<div class="login-card">
+  <div class="login-header">
+    <div class="logo">I</div>
+    <h1>ورود به پنل مدیریت</h1>
+    <p>سامانه مدیریتی IMRC — ساخت کانفیگ WireGuard</p>
+  </div>
+
+  <form id="loginForm">
+    <div class="form-field">
+      <label>نام کاربری</label>
+      <input type="text" id="username" placeholder="admin" required autocomplete="username">
+    </div>
+    <div class="form-field">
+      <label>رمز عبور</label>
+      <input type="password" id="password" placeholder="admin123" required autocomplete="current-password">
+    </div>
+    <button type="submit" class="btn-login" id="btnLogin">ورود به داشبورد</button>
+  </form>
+
+  <div class="demo-info">
+    <b>حساب نمایشی:</b><br>
+    نام کاربری: <b>admin</b> │ رمز عبور: <b>admin123</b>
+  </div>
+
+  <div class="footer-note">
+    © ۱۴۰۳ IMRC — تمامی حقوق محفوظ است
+  </div>
+</div>
+
+<script src="../js/config.js"></script>
+<script src="../js/auth.js"></script>
+<script>
+  const form = document.getElementById('loginForm');
+  const btn = document.getElementById('btnLogin');
+  const msg = document.createElement('div');
+  msg.style.marginTop='1rem'; msg.style.textAlign='center'; msg.style.fontSize='0.85rem';
+  form.parentNode.insertBefore(msg, form.nextSibling);
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    msg.textContent = '';
+    btn.disabled = true;
+    btn.textContent = 'در حال ورود…';
+
+    const res = await Auth.login(document.getElementById('username').value.trim(), document.getElementById('password').value);
+    btn.disabled = false;
+    btn.textContent = 'ورود به داشبورد';
+
+    if (res.ok) {
+      msg.style.color = '#22c55e';
+      msg.textContent = '✅ ورود موفقیت‌آمیز بود…';
+      setTimeout(() => { location.href = 'dashboard.html'; }, 600);
+    } else {
+      msg.style.color = '#ef4444';
+      msg.textContent = '❌ ' + res.error;
+    }
+  });
+</script>
+</body>
+</html>
