@@ -192,7 +192,10 @@
       <div class="auth-box">
         <h2>ورود به پنل مدیریت IMRC</h2>
         <p>برای دسترسی به پنل مدیریت، ابتدا وارد حساب ادمین شوید.</p>
-        <button class="btn btn-primary" onclick="location.href='/login.html'">ورود به پنل</button>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <button class="btn btn-primary" onclick="location.href='/login.html'">ورود به پنل</button>
+          <button class="btn" onclick="location.href='/login.html?tg=1'">✈️ ورود از طریق تلگرام</button>
+        </div>
       </div>
     `;
   }
