@@ -24,9 +24,9 @@ let pageModules = {};
 
 const App = {
   async init() {
-    // Auth guard
+    // Auth guard — redirect to standalone login page
     if (!Auth.isAuthenticated()) {
-      navigateTo(CONFIG.ROUTES.LOGIN);
+      location.href = '/login.html';
       return;
     }
 
